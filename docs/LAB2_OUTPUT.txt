@@ -1,0 +1,238 @@
+BAZAR BOOKSTORE - LAB 2
+FRONTEND AND CATALOG TESTING RESULTS
+==================================================
+
+TEST ENVIRONMENT
+--------------------------------------------------
+Operating System: Windows
+Runtime: Node.js
+Testing Tool: PowerShell Invoke-RestMethod
+Deployment: Local Node.js processes
+
+Frontend: localhost:5000
+Catalog Primary: localhost:5001
+Catalog Secondary: localhost:5003
+
+Cache Enabled: True
+Cache Capacity: 10
+Replacement Policy: LRU
+Load Balancing: Round Robin
+Replication: Primary-Secondary
+
+
+TEST 1: CACHE HIT AND CACHE MISS
+==================================================
+
+Request 1:
+GET http://localhost:5000/info/5
+
+Title: How to finish Project 3 on time
+Quantity: 5
+Price: 45
+
+Request 2:
+GET http://localhost:5000/info/5
+
+Title: How to finish Project 3 on time
+Quantity: 5
+Price: 45
+
+Cache Statistics:
+
+hits          : 1
+misses        : 1
+evictions     : 0
+invalidations : 0
+enabled       : True
+size          : 1
+capacity      : 10
+hitRate       : 0.5
+
+Result: PASSED
+
+The first request produced a cache miss.
+The second request produced a cache hit.
+
+
+TEST 2: CATALOG REPLICATION
+==================================================
+
+Request:
+PUT http://localhost:5003/update/5
+
+Request Body:
+{"delta":-1}
+
+Response:
+Book updated successfully
+
+Primary Catalog:
+GET http://localhost:5001/info/5
+
+Quantity: 4
+Price: 45
+
+Secondary Catalog:
+GET http://localhost:5003/info/5
+
+Quantity: 4
+Price: 45
+
+Observed Service Logs:
+
+CACHE INVALIDATION item=5
+REPLICATION SUCCESS item=5
+REPLICA SYNCHRONIZED item=5
+
+Result: PASSED
+
+Both Catalog replicas returned the same updated quantity.
+
+
+TEST 3: CACHE INVALIDATION
+==================================================
+
+Cache statistics after updating Book 5:
+
+hits          : 1
+misses        : 1
+evictions     : 0
+invalidations : 1
+enabled       : True
+size          : 0
+capacity      : 10
+hitRate       : 0.5
+
+Request:
+GET http://localhost:5000/info/5
+
+Title: How to finish Project 3 on time
+Quantity: 4
+Price: 45
+
+Cache statistics after retrieving the updated book:
+
+hits          : 1
+misses        : 2
+invalidations : 1
+hitRate       : 0.3333333333333333
+
+Result: PASSED
+
+The outdated cache entry was removed.
+The next request returned the updated quantity.
+
+
+TEST 4: ROUND ROBIN LOAD BALANCING
+==================================================
+
+Requests:
+
+GET http://localhost:5000/info/1
+GET http://localhost:5000/info/2
+GET http://localhost:5000/info/3
+GET http://localhost:5000/info/4
+
+Observed Primary Catalog Logs:
+
+INFO item=1
+INFO item=3
+
+Observed Secondary Catalog Logs:
+
+INFO item=2
+INFO item=4
+
+Request Distribution:
+
+Catalog Primary   : 2 requests (50%)
+Catalog Secondary : 2 requests (50%)
+
+Result: PASSED
+
+The four uncached requests were distributed alternately
+between the two Catalog replicas.
+
+
+TEST 5: CONCURRENT INVENTORY UPDATES
+==================================================
+
+Initial Quantity: 4
+
+Two independent PowerShell background jobs submitted
+inventory updates to different Catalog replicas.
+
+Request 1:
+PUT http://localhost:5001/update/5
+Body: {"delta":-1}
+
+Request 2:
+PUT http://localhost:5003/update/5
+Body: {"delta":-1}
+
+Job 1 State: Completed
+Job 2 State: Completed
+
+Observed Update Results:
+
+Quantity after first processed update: 3
+Quantity after second processed update: 2
+
+Final Primary Quantity: 2
+Final Secondary Quantity: 2
+Final Frontend Quantity: 2
+
+Result: PASSED
+
+Both updates were applied successfully.
+No lost update was observed in this test.
+
+
+FINAL CACHE STATISTICS
+==================================================
+
+hits          : 1
+misses        : 7
+evictions     : 0
+invalidations : 3
+enabled       : True
+size          : 5
+capacity      : 10
+hitRate       : 0.125
+
+Final Cache Hit Rate: 12.5%
+
+
+TEST SUMMARY
+==================================================
+
+Cache Hit and Miss          : PASSED
+Catalog Replication         : PASSED
+Cache Invalidation          : PASSED
+Round Robin Load Balancing  : PASSED
+Concurrent Updates          : PASSED
+
+Total Functional Tests: 5
+Passed: 5
+Failed: 0
+
+
+REMAINING TESTS
+==================================================
+
+Order Replica Synchronization
+Full Purchase Integration
+Performance Without Caching
+Performance With Caching
+Cache Invalidation Overhead
+Post-Invalidation Cache Miss Latency
+LRU Eviction
+Docker Deployment
+
+The results above represent actual local functional
+testing of the Frontend and Catalog components.
+They do not represent full-system performance testing.
+
+==================================================
+END OF FRONTEND AND CATALOG TESTING RESULTS
+==================================================
