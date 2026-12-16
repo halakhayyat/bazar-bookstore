@@ -234,15 +234,130 @@ Post-Invalidation Miss Latency : MEASURED
 Detailed results: LAB2_PERFORMANCE.md
 Order design: LAB2_ORDER_DESIGN.md
 
-REMAINING LIMITATIONS
-========================================
+ADDITIONAL FULL-SYSTEM VALIDATION
+==================================================
 
-LRU Eviction                   : NOT TESTED
-Replica Failure Recovery       : NOT TESTED
-The results above represent actual local functional
-testing of the Frontend and Catalog components.
-They do not represent full-system performance testing.
+Deployment: Docker Compose
+Project: bazar-lab2
+Service Instances: 5
+
+TEST 6: CATALOG CONTENT AND SEARCH
+--------------------------------------------------
+Total Books: 7
+Distributed Systems: Books 1 and 2
+Undergraduate School: Books 3, 4, 5, 6 and 7
+Result: PASSED
+
+TEST 7: ORDER REPLICATION AND PURCHASES
+--------------------------------------------------
+Concurrent purchase experiment:
+Primary Order Records: 4
+Secondary Order Records: 4
+Final Catalog Quantity: 1
+Matching Order Records: Yes
+Result: PASSED
+
+TEST 8: DATABASE PERSISTENCE
+--------------------------------------------------
+After an additional purchase and container restart:
+Primary Order Records: 5
+Secondary Order Records: 5
+Primary Catalog Quantity: 0
+Secondary Catalog Quantity: 0
+Result: PASSED
+
+TEST 9: OUT OF STOCK
+--------------------------------------------------
+Book ID: 7
+Inventory Quantity: 0
+Purchase HTTP Status: 409
+Primary Order Count Unchanged: True
+Secondary Order Count Unchanged: True
+Primary Catalog Quantity: 0
+Secondary Catalog Quantity: 0
+Frontend Quantity: 0
+Original Quantity Restored: 5
+Result: PASSED
+
+TEST 10: NONEXISTENT BOOK
+--------------------------------------------------
+Book ID: 999
+Lookup HTTP Status: 404
+Purchase HTTP Status: 404
+Result: PASSED
+
+TEST 11: INVENTORY AND PRICE INVALIDATION
+--------------------------------------------------
+Book ID: 7
+
+Before Update:
+Quantity: 5
+Price: 25
+
+After Update:
+Primary Quantity: 8
+Secondary Quantity: 8
+Frontend Quantity: 8
+Price: 30
+
+Cache Statistics Before Update:
+Hits: 108
+Misses: 210
+Invalidations: 202
+
+Cache Statistics After Update and Lookup:
+Hits: 108
+Misses: 211
+Invalidations: 203
+
+Result: PASSED
+
+TEST 12: CONCURRENT READS AND WRITES
+--------------------------------------------------
+Inventory Updates Submitted: 10
+Final Primary Quantity: 10
+Final Secondary Quantity: 10
+Final Frontend Quantity: 10
+
+HTTP 503 responses were observed during updates.
+Original Quantity Restored: 5
+
+Result: PASSED UNDER TESTED CONDITIONS
+
+PERFORMANCE EXPERIMENTS
+==================================================
+
+Samples Per Measurement Category: 100
+
+Query With Cache: 1.677 ms
+Query Without Cache: 5.831 ms
+Purchase With Cache: 141.680 ms
+Purchase Without Cache: 164.476 ms
+Simulated Invalidation Overhead: 3.104 ms
+Simulated Post-Invalidation Miss: 4.684 ms
+Update With Cached Item: 83.313 ms
+Update With Empty Cache: 84.716 ms
+Actual Post-Invalidation Miss: 5.907 ms
+
+Query Latency Reduction: 71.24%
+
+Detailed Results: LAB2_PERFORMANCE.md
+Raw Summary Data: LAB2_PERFORMANCE.csv
+Performance Graphs: docs/graphs/
+
+REMAINING LIMITATIONS
+==================================================
+
+LRU Eviction: NOT TESTED
+Automatic Failover: NOT EVALUATED
+Replica Crash Recovery: NOT EVALUATED
+
+The results summarize actual local and Docker-based
+functional and performance experiments.
+
+The experiments do not establish consistency under
+every possible concurrent execution or failure.
 
 ==================================================
-END OF FRONTEND AND CATALOG TESTING RESULTS
+END OF LAB 2 TESTING RESULTS
 ==================================================

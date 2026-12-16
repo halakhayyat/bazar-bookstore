@@ -5,3 +5,6 @@ Purchase With Cache,100,141.680
 Purchase Without Cache,100,164.476
 Invalidation Overhead,100,3.104
 Post-Invalidation Miss,100,4.684
+Update With Cached Item,100,83.313
+Update With Empty Cache,100,84.716
+Actual Post-Invalidation Miss,100,5.907

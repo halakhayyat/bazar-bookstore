@@ -1,148 +1,169 @@
-# Bazar Bookstore - Lab 2 System Design Document
+﻿# Bazar Bookstore - Lab 2 System Design
 
 ## 1. Introduction
 
-Distributed Systems Lab 2 extends the original Bazar Bookstore application by introducing caching, replication, load balancing, and cache consistency mechanisms.
+Lab 2 extends the original distributed bookstore by introducing in-memory caching, service replication, load balancing, and cache consistency mechanisms.
 
-The main objectives are to improve query performance, distribute requests across service replicas, and maintain consistent catalog information after inventory and price updates.
+The system uses Node.js, Express.js, Axios, SQLite, REST APIs, and Docker Compose.
 
-The implementation continues to use Node.js, Express.js, Axios, SQLite, and REST APIs.
+The main objectives are to improve query performance, distribute requests across replicas, and maintain consistent inventory and order information.
 
 ## 2. System Architecture
 
-The Lab 2 architecture is designed to consist of five service instances:
+The system consists of five service instances:
 
 | Service | Host Port | Responsibility |
 |---|---|---|
 | Frontend | 5000 | Client requests, caching, and load balancing |
-| Catalog 1 | 5001 | Primary catalog replica |
-| Catalog 2 | 5003 | Secondary catalog replica |
-| Order 1 | 5002 | Order service instance |
-| Order 2 | 5004 | Order service instance |
+| Catalog Primary | 5001 | Inventory and catalog write coordination |
+| Catalog Secondary | 5003 | Catalog replication and read requests |
+| Order Primary | 5002 | Purchase processing and order coordination |
+| Order Secondary | 5004 | Order replication and purchase forwarding |
 
-Each catalog replica maintains a separate SQLite database. The Frontend communicates with backend replicas using HTTP REST requests.
+The Frontend communicates with backend services through REST APIs. Each backend replica maintains a separate persistent SQLite database.
 
-The Frontend and both Catalog replicas were implemented and tested locally. Order replication and full system integration are pending.
-
-## 3. Catalog Extension
-
-Three new books were added to the original catalog:
+The catalog contains seven books, including the three new books required by Lab 2:
 
 | ID | Title | Initial Quantity | Price |
-|---|---|---|---|
+|---|---|---:|---:|
 | 5 | How to finish Project 3 on time | 5 | 45 |
 | 6 | Why theory classes are so hard. | 5 | 35 |
 | 7 | Spring in the Pioneer Valley | 5 | 25 |
 
-The catalog now contains seven predefined books. Each catalog replica maintains its own persistent database.
+## 3. Frontend Caching and Load Balancing
 
-## 4. Frontend Caching
+The Frontend uses a JavaScript Map as an in-memory cache for GET /info/:id requests.
 
-The Frontend implements an in-memory cache using a JavaScript Map. The cache stores responses to book information requests through GET /info/:id.
+A cache hit returns the stored information without contacting a backend replica. A cache miss retrieves information from a Catalog replica and stores the response.
 
-When a request arrives, the Frontend checks whether the requested book exists in the cache.
-
-- Cache Hit: The cached response is returned without contacting a Catalog replica.
-- Cache Miss: The request is forwarded to a Catalog replica, and the returned information is stored in the cache.
-- Cache Invalidation: Cached information is removed when the corresponding book is updated.
-
-The cache has a maximum capacity of 10 entries and uses the Least Recently Used (LRU) replacement policy.
-
-Caching can be enabled or disabled through the CACHE_ENABLED environment variable.
+The cache capacity is ten entries and the replacement policy is Least Recently Used (LRU).
 
 Search and purchase requests are not cached.
 
-The Frontend maintains statistics for cache hits, misses, evictions, invalidations, cache size, and hit rate.
+Round Robin load balancing distributes uncached Catalog requests and purchase requests across their configured replicas.
 
-## 5. Load Balancing
+Caching can be enabled or disabled through CACHE_ENABLED. Cache statistics include hits, misses, evictions, invalidations, size, and hit rate.
 
-The Frontend implements Round Robin load balancing to distribute backend requests across replicas.
+## 4. Catalog Replication and Cache Consistency
 
-Catalog requests that require backend communication are distributed between Catalog 1 and Catalog 2.
+Catalog uses synchronous primary-secondary replication. Updates received by the secondary are forwarded to the primary.
 
-The Frontend also supports distributing purchase requests across configured Order replicas.
+The primary serializes writes using a write queue to prevent lost inventory updates.
 
-Cache hits do not require backend communication.
+The update protocol is:
 
-During local testing, four consecutive uncached information requests were distributed equally between the two Catalog replicas.
+1. Receive and validate the update request.
+2. Notify the Frontend to invalidate the affected cache entry.
+3. Mark the item as undergoing an update.
+4. Update the primary SQLite database.
+5. Synchronize the updated quantity and price with the secondary.
+6. Notify the Frontend that the update is complete.
+7. Return a successful response.
 
-## 6. Catalog Replication
+Pending-write tracking prevents affected Frontend lookups from proceeding during detected updates. Cache version tracking prevents outdated responses from being inserted into the cache.
 
-Catalog replication follows a Primary-Secondary architecture.
+The protocol prioritizes consistency over availability during updates. Affected requests may receive HTTP 503 and can be retried.
 
-Catalog 1 acts as the Primary replica and coordinates write operations. Catalog 2 acts as the Secondary replica.
+## 5. Order Replication and Purchase Workflow
 
-When an update request reaches the Secondary replica, it forwards the request to the Primary.
+The Order Service also uses synchronous primary-secondary replication.
 
-The Primary processes updates using a serialized write queue, preventing multiple catalog updates from interfering with each other.
+Purchase requests received by the secondary are forwarded to the primary. A serialized write queue coordinates purchases.
 
-After updating its local database, the Primary sends the updated quantity and price to the Secondary replica through an internal synchronization endpoint.
+The purchase workflow is:
 
-The update is acknowledged successfully after the required synchronization and cache invalidation steps complete.
+1. The client sends a purchase request to the Frontend.
+2. The Frontend selects an Order replica.
+3. The Order primary requests an atomic inventory decrement.
+4. Catalog invalidates cached information and replicates inventory.
+5. The Order primary records the successful purchase.
+6. The order is synchronized with the secondary.
+7. A successful response is returned to the client.
 
-## 7. Cache Consistency
+Both Order replicas maintain matching order IDs and order information under normal operation.
 
-The system uses a server-push invalidation mechanism to prevent the Frontend from serving outdated cached information.
+Purchases of nonexistent or unavailable books are rejected without recording successful orders.
 
-The update protocol follows these steps:
+## 6. Concurrency and Persistence
 
-1. The Primary receives an update request.
-2. The Primary sends an invalidation request to the Frontend.
-3. The Frontend removes the affected cache entry and marks the item as undergoing an update.
-4. The Primary updates its local database.
-5. The Primary synchronizes the updated information with the Secondary.
-6. The Primary notifies the Frontend that the update is complete.
-7. Subsequent Frontend information requests retrieve the updated value.
+Serialized write queues coordinate Catalog updates and Order purchases.
 
-The Frontend tracks pending writes and cache versions to prevent stale responses from being inserted into the cache during an update.
+Concurrent inventory updates and purchases were tested successfully, with matching final inventory and order records across replicas.
 
-This protocol is designed to maintain cache consistency during normal operation. Full consistency guarantees under server failures have not been established.
+Each backend replica uses its own Docker named volume:
 
-## 8. Concurrent Request Handling
+- catalog-data
+- catalog2-data
+- order-data
+- order2-data
 
-The Primary Catalog replica serializes write requests to prevent lost inventory updates.
+Database persistence was verified after container restarts.
 
-Two independent background update requests were submitted to different Catalog replicas during testing.
+## 7. Design Tradeoffs
 
-The initial quantity was 4. Both requests successfully decreased the quantity by one, resulting in a final quantity of 2 in both Catalog databases and the Frontend response.
+Caching reduces repeated query latency and backend communication, but introduces invalidation and consistency requirements.
 
-No lost update was observed in this test.
+Round Robin is simple and distributes requests without maintaining complex server-load information. However, it does not adapt to differences in replica workload.
 
-## 9. Testing Results
+Synchronous replication ensures that successful writes wait for replica synchronization, but increases write latency.
 
-The following tests were completed successfully using local Node.js processes and PowerShell:
+Primary-secondary replication simplifies write coordination, but makes the primary a potential bottleneck and single point of failure.
 
-| Test | Result |
-|---|---|
-| Cache Hit and Miss | Passed |
-| Cache Invalidation | Passed |
-| Catalog Replication | Passed |
-| Round Robin Load Balancing | Passed |
-| Concurrent Inventory Updates | Passed |
+Serialized writes reduce concurrency-related conflicts at the cost of write throughput.
 
-Detailed results are provided in LAB2_OUTPUT.txt.
+## 8. Testing and Performance
 
-## 10. Deployment
+The complete five-container system was tested using PowerShell REST requests.
 
-The Docker Compose configuration defines one Frontend instance, two Catalog replicas, and two Order instances.
+Functional tests covered:
 
-Separate named volumes are configured for the databases of the backend instances.
+- All seven books and topic searches.
+- Cache hits, misses, and invalidation.
+- Round Robin load balancing.
+- Catalog and Order replication.
+- Concurrent inventory updates and purchases.
+- Concurrent reads and writes.
+- Out-of-stock and nonexistent book handling.
+- Database persistence and Docker deployment.
 
-Environment variables configure replica addresses, database paths, service ports, and caching behavior.
+Average cached query latency was 1.677 ms compared with 5.831 ms without caching, representing approximately 71.24% lower latency.
 
-Local testing was performed without Docker. Docker deployment must be verified after the remaining Order service implementation is integrated.
+Purchase latency, simulated invalidation overhead, actual inventory update latency, and post-invalidation cache misses were also measured.
 
-## 11. Limitations and Remaining Work
+Detailed results and graphs are provided in LAB2_PERFORMANCE.md. Functional test results are provided in LAB2_OUTPUT.txt.
 
-- Order replication and full purchase integration require additional testing.
-- Performance measurements with and without caching remain pending.
-- Cache invalidation overhead and subsequent cache miss latency remain to be measured.
-- Automatic replica recovery after failures is not implemented.
-- LRU eviction behavior has not been experimentally verified.
-- Docker deployment has not yet been tested for Lab 2.
+## 9. Limitations and Future Improvements
 
-## 12. Conclusion
+Automatic failover and replica crash recovery are not implemented or fully evaluated.
 
-The implemented Frontend and Catalog components demonstrate in-memory caching, Round Robin load balancing, Primary-Secondary replication, server-push cache invalidation, and serialized inventory updates.
+The consistency protocol was validated under tested normal operating conditions. Direct backend reads and failure scenarios are not covered by a complete strong-consistency guarantee.
 
-Local functional tests confirmed successful cache hits and misses, consistent catalog updates, cache invalidation, balanced request distribution, and correct inventory results for the tested concurrent update scenario.
+Inventory updates and order logging do not form a distributed atomic transaction.
+
+LRU eviction was not experimentally verified because the catalog contains seven books while the cache capacity is ten.
+
+Future improvements include automatic replica recovery, durable write coordination, distributed transaction handling, adaptive load balancing, and larger-scale performance testing.
+
+## 10. Running the System
+
+Docker Desktop with Linux containers is required for the provided deployment.
+
+From the project root:
+
+    docker compose -p bazar-lab2 up --build -d
+
+Check the running services:
+
+    docker compose -p bazar-lab2 ps
+
+Stop the system while preserving database volumes:
+
+    docker compose -p bazar-lab2 down
+
+Additional API examples and configuration instructions are provided in README.md.
+
+## 11. Conclusion
+
+Lab 2 extends Bazar Bookstore with caching, replication, load balancing, and server-push cache invalidation.
+
+The functional and performance experiments demonstrate improved repeated query latency and matching replicated data under the tested normal operating conditions.

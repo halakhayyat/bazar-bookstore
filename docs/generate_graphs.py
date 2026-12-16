@@ -1,4 +1,5 @@
-﻿import csv
+﻿
+import csv
 from pathlib import Path
 import matplotlib.pyplot as plt
 
@@ -11,10 +12,15 @@ with open("docs/LAB2_PERFORMANCE.csv", encoding="utf-8-sig") as f:
         for row in csv.DictReader(f)
     }
 
+
 def create_chart(title, labels, values, filename):
     fig, ax = plt.subplots(figsize=(8, 5))
 
-    bars = ax.bar(labels, values, color=["#2563eb", "#f59e0b"])
+    bars = ax.bar(
+        labels,
+        values,
+        color=["#2563eb", "#f59e0b"]
+    )
 
     ax.set_title(title, fontsize=15, fontweight="bold")
     ax.set_ylabel("Average Latency (ms)")
@@ -28,6 +34,7 @@ def create_chart(title, labels, values, filename):
     plt.close(fig)
 
     print(f"Created: {output / filename}")
+
 
 create_chart(
     "Average Query Latency",
@@ -46,11 +53,27 @@ create_chart(
 )
 
 create_chart(
-    "Cache Invalidation Performance",
+    "Simulated Cache Invalidation Performance",
     ["Invalidation Overhead", "Post-Invalidation Miss"],
     [results["Invalidation Overhead"],
      results["Post-Invalidation Miss"]],
     "invalidation_latency.png"
+)
+
+create_chart(
+    "Actual Inventory Update Latency",
+    ["Cached Item", "Empty Cache"],
+    [results["Update With Cached Item"],
+     results["Update With Empty Cache"]],
+    "update_latency.png"
+)
+
+create_chart(
+    "Post-Invalidation Cache Miss Latency",
+    ["Simulated Invalidation", "Actual Stock Update"],
+    [results["Post-Invalidation Miss"],
+     results["Actual Post-Invalidation Miss"]],
+    "post_invalidation_latency.png"
 )
 
 print("All graphs generated successfully.")

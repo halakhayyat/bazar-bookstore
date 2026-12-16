@@ -1,129 +1,32 @@
-﻿
-# Bazar Bookstore - Distributed Systems Lab 1
+﻿# Bazar Bookstore - Distributed Systems Lab 2
 
 ## Project Overview
 
-A distributed bookstore implemented using three independent Node.js microservices, Docker containers, and SQLite databases.
+A distributed bookstore extending Lab 1 with caching, replication, load balancing, and cache consistency mechanisms.
 
-## Services
+## Implemented Features
 
-| Service | Port | Responsibility |
-|---------|------|----------------|
-| Frontend | 5000 | Handles client search, info, and purchase requests |
-| Catalog | 5001 | Manages book information, prices, and inventory |
-| Order | 5002 | Processes purchases and records orders |
-
-## Architecture
-
-Client -> Frontend -> Catalog (search/info)
-
-Client -> Frontend -> Order -> Catalog (purchase)
+- Seven predefined books.
+- Frontend in-memory LRU cache.
+- Round Robin load balancing.
+- Two Catalog replicas.
+- Two Order replicas.
+- Synchronous primary-secondary replication.
+- Server-push cache invalidation before inventory updates.
+- Concurrent purchase and inventory update handling.
+- Persistent SQLite databases.
+- REST APIs and Docker Compose deployment.
 
 ## Technologies
 
 - Node.js
 - Express.js
-- SQLite
 - Axios
+- SQLite
 - Docker
 - Docker Compose
 
-## How to Run
-
-Requirements: Docker Desktop with Linux containers enabled.
-
-From the project root:
-
-```bash
-docker compose up -d --build
-```
-
-Check services:
-
-```bash
-docker compose ps
-```
-
-## API Endpoints
-
-### Frontend
-
-- GET /search/:topic
-- GET /info/:id
-- POST /purchase/:id
-
-### Catalog
-
-- GET /search/:topic
-- GET /info/:id
-- GET /query/:id
-- PUT /update/:id
-
-## Example Requests
-
-Search:
-
-```bash
-curl "http://localhost:5000/search/distributed%20systems"
-```
-
-Book information:
-
-```bash
-curl "http://localhost:5000/info/1"
-```
-
-Purchase:
-
-```bash
-curl -X POST "http://localhost:5000/purchase/1"
-```
-
-## Persistence
-
-Catalog and Order use SQLite databases stored in Docker named volumes.
-
-## Testing
-
-The following tests were completed successfully:
-
-- Search books by topic
-- Retrieve book information
-- Purchase a book
-- Verify inventory decrement
-- Reject purchases of nonexistent books
-- Reject updates causing negative inventory
-- Verify catalog data persists after container restart
-
-## Stop Services
-
-```bash
-docker compose down
-```
-
-Do not use `docker compose down -v` unless you intend to delete stored database volumes.
-
----
-
-## Lab 2 - Caching and Replication
-
-### Implemented Features
-
-- Frontend in-memory LRU caching.
-- Round Robin load balancing.
-- Two Catalog replicas.
-- Two Order replicas.
-- Primary-secondary replication.
-- Server-push cache invalidation.
-- Concurrent purchase handling.
-- Persistent SQLite databases.
-- Docker deployment with five containers.
-
-### Running the System
-
-    docker compose -p bazar-lab2 up --build -d
-
-### Service Ports
+## Service Ports
 
 | Service | Host Port |
 |---|---|
@@ -133,41 +36,149 @@ Do not use `docker compose down -v` unless you intend to delete stored database 
 | Order Primary | 5002 |
 | Order Secondary | 5004 |
 
-### Documentation
+## Architecture
 
-- [Lab 2 Design](docs/LAB2_DESIGN.md)
-- [Order Service Design](docs/LAB2_ORDER_DESIGN.md)
-- [Functional Test Output](docs/LAB2_OUTPUT.txt)
-- [Performance Evaluation](docs/LAB2_PERFORMANCE.md)
-- [Performance Results CSV](docs/LAB2_PERFORMANCE.csv)
+    Client
+      |
+    Frontend (Cache + Round Robin)
+      |
+      +-- Catalog Primary <--> Catalog Secondary
+      |
+      +-- Order Primary <--> Order Secondary
 
-### Performance Results
+Catalog coordinates inventory updates and sends cache invalidation notifications to the Frontend.
 
-| Experiment | With Cache | Without Cache |
-|---|---:|---:|
-| Query Latency | 1.677 ms | 5.831 ms |
-| Purchase Latency | 141.680 ms | 164.476 ms |
+Each backend replica maintains a separate SQLite database.
 
-Average simulated invalidation overhead: 3.104 ms.
+## Running the System
 
-Average post-invalidation miss latency: 4.684 ms.
+Requirements: Docker Desktop with Linux containers enabled.
 
-### Performance Graphs
+From the project root:
+
+    docker compose -p bazar-lab2 up --build -d
+
+Check the services:
+
+    docker compose -p bazar-lab2 ps
+
+View service logs:
+
+    docker compose -p bazar-lab2 logs
+
+Stop the services:
+
+    docker compose -p bazar-lab2 down
+
+Do not use the -v option unless you intend to delete the stored database volumes.
+
+## API Endpoints
+
+### Frontend
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | /search/:topic | Search books |
+| GET | /info/:id | Retrieve book information |
+| POST | /purchase/:id | Purchase a book |
+| GET | /stats | Retrieve cache statistics |
+| GET | /cache | Inspect cached entries |
+| DELETE | /cache | Clear cached entries |
+
+### Catalog
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | /search/:topic | Search books |
+| GET | /info/:id | Retrieve book information |
+| GET | /query/:id | Retrieve full book record |
+| PUT | /update/:id | Update inventory or price |
+
+### Order
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | /orders | Retrieve order records |
+
+## Example Requests
+
+PowerShell examples:
+
+    Invoke-RestMethod "http://localhost:5000/search/distributed%20systems"
+
+    Invoke-RestMethod http://localhost:5000/info/5
+
+    Invoke-RestMethod -Method Post http://localhost:5000/purchase/5
+
+    Invoke-RestMethod http://localhost:5000/stats
+
+## Cache Configuration
+
+The CACHE_ENABLED environment variable in docker-compose.yml controls caching.
+
+Set CACHE_ENABLED to "true" or "false", then recreate the Frontend:
+
+    docker compose -p bazar-lab2 up -d --force-recreate frontend
+
+Cache invalidation remains active when caching is disabled.
+
+## Performance Results
+
+Each measurement category contains 100 samples.
+
+| Experiment | Average Latency (ms) |
+|---|---:|
+| Query With Cache | 1.677 |
+| Query Without Cache | 5.831 |
+| Purchase With Cache | 141.680 |
+| Purchase Without Cache | 164.476 |
+| Simulated Invalidation Overhead | 3.104 |
+| Simulated Post-Invalidation Miss | 4.684 |
+| Update With Cached Item | 83.313 |
+| Update With Empty Cache | 84.716 |
+| Actual Post-Invalidation Miss | 5.907 |
+
+Caching reduced average repeated query latency by approximately 71.24%.
+
+Purchase latency differences cannot be attributed solely to caching.
+
+## Performance Graphs
 
 ![Query Latency](docs/graphs/query_latency.png)
 
 ![Purchase Latency](docs/graphs/purchase_latency.png)
 
-![Invalidation Performance](docs/graphs/invalidation_latency.png)
+![Simulated Invalidation Performance](docs/graphs/invalidation_latency.png)
 
-### Regenerating Graphs
+![Actual Inventory Update Latency](docs/graphs/update_latency.png)
+
+![Post-Invalidation Miss Latency](docs/graphs/post_invalidation_latency.png)
+
+## Regenerating Graphs
 
     python -m pip install matplotlib
     python docs/generate_graphs.py
 
-### Limitations
+## Documentation
 
-Automatic failover and replica crash recovery were not evaluated.
-Performance results represent a single measurement session.
-Invalidation overhead was measured using simulated HTTP requests.
-Purchase latency differences cannot be attributed solely to caching.
+### Lab 2
+
+- [System Design](docs/LAB2_DESIGN.md)
+- [Detailed Order Design](docs/LAB2_ORDER_DESIGN.md)
+- [Functional Test Output](docs/LAB2_OUTPUT.txt)
+- [Performance Evaluation](docs/LAB2_PERFORMANCE.md)
+- [Performance Results CSV](docs/LAB2_PERFORMANCE.csv)
+
+### Lab 1
+
+- [Original Design](docs/DESIGN.md)
+- [Original Output](docs/OUTPUT.txt)
+- [Service Logs](docs/SERVICE_LOGS.txt)
+
+## Limitations
+
+- Automatic failover and replica crash recovery were not evaluated.
+- LRU eviction was not tested because the cache capacity exceeds the number of books.
+- Inventory updates and order logging do not form a distributed atomic transaction.
+- Performance measurements include HTTP and client overhead.
+- Consistency was validated under tested normal operating conditions, not all possible failures.
