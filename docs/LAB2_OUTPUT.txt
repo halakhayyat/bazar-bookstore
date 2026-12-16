@@ -1,4 +1,4 @@
-BAZAR BOOKSTORE - LAB 2
+﻿BAZAR BOOKSTORE - LAB 2
 FRONTEND AND CATALOG TESTING RESULTS
 ==================================================
 
@@ -217,18 +217,28 @@ Passed: 5
 Failed: 0
 
 
-REMAINING TESTS
-==================================================
+ADDITIONAL INTEGRATION TESTS
+========================================
 
-Order Replica Synchronization
-Full Purchase Integration
-Performance Without Caching
-Performance With Caching
-Cache Invalidation Overhead
-Post-Invalidation Cache Miss Latency
-LRU Eviction
-Docker Deployment
+Order Replica Synchronization : PASSED
+Full Purchase Integration      : PASSED
+Concurrent Purchases           : PASSED
+Database Persistence           : PASSED
+Docker Deployment              : PASSED
 
+Performance With Caching       : COMPLETED
+Performance Without Caching    : COMPLETED
+Cache Invalidation Overhead    : MEASURED
+Post-Invalidation Miss Latency : MEASURED
+
+Detailed results: LAB2_PERFORMANCE.md
+Order design: LAB2_ORDER_DESIGN.md
+
+REMAINING LIMITATIONS
+========================================
+
+LRU Eviction                   : NOT TESTED
+Replica Failure Recovery       : NOT TESTED
 The results above represent actual local functional
 testing of the Frontend and Catalog components.
 They do not represent full-system performance testing.

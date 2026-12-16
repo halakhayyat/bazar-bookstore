@@ -1,0 +1,7 @@
+﻿Experiment,Requests,Average_ms
+Query With Cache,100,1.677
+Query Without Cache,100,5.831
+Purchase With Cache,100,141.680
+Purchase Without Cache,100,164.476
+Invalidation Overhead,100,3.104
+Post-Invalidation Miss,100,4.684

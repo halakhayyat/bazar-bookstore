@@ -31,8 +31,10 @@ services:
     ports:
       - "5002:5002"
     environment:
+      PORT: "5002"
       CATALOG_URL: http://catalog:5001
       ORDER_DB_PATH: /app/data/orders.db
+      REPLICA_URL: http://order2:5002
     volumes:
       - order-data:/app/data
     depends_on:
@@ -45,8 +47,10 @@ services:
     ports:
       - "5004:5002"
     environment:
+      PORT: "5002"
       CATALOG_URL: http://catalog2:5001
       ORDER_DB_PATH: /app/data/orders.db
+      PRIMARY_URL: http://order:5002
     volumes:
       - order2-data:/app/data
     depends_on:
