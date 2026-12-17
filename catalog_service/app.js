@@ -1,9 +1,10 @@
-
+﻿
 const express = require('express');
 const sqlite3 = require('sqlite3').verbose();
 const axios = require('axios');
 
 const app = express();
+app.disable('x-powered-by');
 app.use(express.json());
 
 const PORT = process.env.PORT || 5001;
@@ -107,7 +108,7 @@ app.get('/search/:topic', async (req, res) => {
       [topic]
     );
 
-    console.log(`SEARCH topic=${topic}`);
+    console.log('SEARCH completed');
     res.json(rows);
   } catch (err) {
     handleError(err, res);
@@ -185,7 +186,7 @@ app.put('/update/:id', async (req, res) => {
     // Secondary forwards writes to primary
     if (PRIMARY_URL) {
       const result = await axios.put(
-        `${PRIMARY_URL}/update/${id}`,
+        `${PRIMARY_URL}/update/${Number(id)}`,
         req.body
       );
 

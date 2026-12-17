@@ -1,10 +1,11 @@
-
+﻿
 const express = require('express');
 const axios = require('axios');
 const sqlite3 = require('sqlite3').verbose();
 const dayjs = require('dayjs');
 
 const app = express();
+app.disable('x-powered-by');
 app.use(express.json());
 
 const PORT = Number(process.env.PORT || 5002);
@@ -74,7 +75,7 @@ async function initializeDatabase() {
 app.post('/purchase/:id', async (req, res) => {
   const id = Number(req.params.id);
 
-  if (!Number.isInteger(id) || id <= 0) {
+  if (!Number.isSafeInteger(id) || id <= 0) {
     return res.status(400).json({
       error: 'Invalid item id'
     });
@@ -163,7 +164,7 @@ app.post('/purchase/:id', async (req, res) => {
           );
         }
 
-        console.log(`Bought book: ${book.title}`);
+        console.log('Book purchased successfully');
 
         return {
           message: `Bought book: ${book.title}`,
@@ -220,9 +221,9 @@ app.post('/sync/order', async (req, res) => {
   } = req.body || {};
 
   if (
-    !Number.isInteger(order_id) ||
+    !Number.isSafeInteger(order_id) ||
     order_id <= 0 ||
-    !Number.isInteger(item_id) ||
+    !Number.isSafeInteger(item_id) ||
     item_id <= 0 ||
     typeof title !== 'string' ||
     typeof time !== 'string'
@@ -267,7 +268,7 @@ app.post('/sync/order', async (req, res) => {
     });
 
     console.log(
-      `REPLICA SYNCHRONIZED order=${order_id}`
+      'REPLICA SYNCHRONIZED'
     );
 
     return res.json({

@@ -3,6 +3,8 @@ import csv
 from pathlib import Path
 import matplotlib.pyplot as plt
 
+POST_INVALIDATION_MISS = "Post-Invalidation Miss"
+
 output = Path("docs/graphs")
 output.mkdir(parents=True, exist_ok=True)
 
@@ -54,9 +56,9 @@ create_chart(
 
 create_chart(
     "Simulated Cache Invalidation Performance",
-    ["Invalidation Overhead", "Post-Invalidation Miss"],
+    ["Invalidation Overhead", POST_INVALIDATION_MISS],
     [results["Invalidation Overhead"],
-     results["Post-Invalidation Miss"]],
+     results[POST_INVALIDATION_MISS]],
     "invalidation_latency.png"
 )
 
@@ -71,7 +73,7 @@ create_chart(
 create_chart(
     "Post-Invalidation Cache Miss Latency",
     ["Simulated Invalidation", "Actual Stock Update"],
-    [results["Post-Invalidation Miss"],
+    [results[POST_INVALIDATION_MISS],
      results["Actual Post-Invalidation Miss"]],
     "post_invalidation_latency.png"
 )

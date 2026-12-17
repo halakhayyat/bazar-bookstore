@@ -1,8 +1,9 @@
-
+﻿
 const express = require('express');
 const axios = require('axios');
 
 const app = express();
+app.disable('x-powered-by');
 app.use(express.json());
 
 // Backend replicas
@@ -99,7 +100,7 @@ app.get('/info/:id', async (req, res) => {
   try {
     const id = Number(req.params.id);
 
-    if (!Number.isInteger(id) || id <= 0) {
+    if (!Number.isSafeInteger(id) || id <= 0) {
       return res.status(400).json({
         error: 'Invalid item id'
       });
@@ -156,7 +157,7 @@ app.post('/purchase/:id', async (req, res) => {
   try {
     const id = Number(req.params.id);
 
-    if (!Number.isInteger(id) || id <= 0) {
+    if (!Number.isSafeInteger(id) || id <= 0) {
       return res.status(400).json({
         error: 'Invalid item id'
       });
@@ -180,7 +181,7 @@ app.post('/purchase/:id', async (req, res) => {
 app.post('/invalidate/:id', (req, res) => {
   const id = Number(req.params.id);
 
-  if (!Number.isInteger(id) || id <= 0) {
+  if (!Number.isSafeInteger(id) || id <= 0) {
     return res.status(400).json({
       error: 'Invalid item id'
     });
@@ -204,7 +205,7 @@ app.post('/invalidate/:id', (req, res) => {
 app.post('/invalidate/:id/complete', (req, res) => {
   const id = Number(req.params.id);
 
-  if (!Number.isInteger(id) || id <= 0) {
+  if (!Number.isSafeInteger(id) || id <= 0) {
     return res.status(400).json({
       error: 'Invalid item id'
     });
