@@ -140,7 +140,7 @@ The consistency protocol was validated under tested normal operating conditions.
 
 Inventory updates and order logging do not form a distributed atomic transaction.
 
-LRU eviction was not experimentally verified because the catalog contains seven books while the cache capacity is ten.
+Cache eviction was experimentally verified using a temporary capacity of three. The original capacity of ten was restored after testing.
 
 Future improvements include automatic replica recovery, durable write coordination, distributed transaction handling, adaptive load balancing, and larger-scale performance testing.
 

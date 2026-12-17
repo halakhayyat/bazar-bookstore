@@ -129,7 +129,7 @@ These observations support the consistency protocol under the tested normal oper
 - Simulated invalidation measurements do not isolate the exact internal cost during actual inventory updates.
 - The actual update experiments measure end-to-end update latency rather than isolated invalidation overhead.
 - Purchase latency differences cannot be attributed solely to caching.
-- LRU eviction was not tested because the seven-book catalog is smaller than the ten-entry cache capacity.
+- Cache eviction was verified using a temporary capacity of three. One eviction was observed; the exact evicted item was not independently verified.
 - Automatic failover and replica crash recovery were not evaluated.
 - Inventory updates and order logging do not form a distributed atomic transaction.
 
@@ -140,3 +140,20 @@ In-memory caching substantially reduced repeated query latency. Primary-secondar
 Server-push invalidation successfully removed outdated cache entries following inventory and price updates. The subsequent lookup retrieved fresh information from a Catalog replica.
 
 The experimental results demonstrate the benefits and tradeoffs of caching, replication, and consistency mechanisms in the Bazar Bookstore system.
+
+## Additional LRU Eviction Validation
+
+The LRU cache was tested using a temporary capacity of 3
+and the request sequence 1, 2, 3, 1, 4.
+
+| Metric | Observed result |
+|---|---:|
+| Cache hits | 1 |
+| Cache misses | 4 |
+| Evictions | 1 |
+| Final cache size | 3 |
+| Hit rate | 20% |
+
+The eviction count and cache size matched expectations.
+The exact evicted item was not independently verified.
+The original capacity of 10 was restored after testing.

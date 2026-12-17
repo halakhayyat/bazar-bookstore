@@ -178,7 +178,7 @@ Purchase latency differences cannot be attributed solely to caching.
 ## Limitations
 
 - Automatic failover and replica crash recovery were not evaluated.
-- LRU eviction was not tested because the cache capacity exceeds the number of books.
+- Cache eviction was tested successfully using a temporary capacity of three, then the original capacity of ten was restored.
 - Inventory updates and order logging do not form a distributed atomic transaction.
 - Performance measurements include HTTP and client overhead.
 - Consistency was validated under tested normal operating conditions, not all possible failures.
