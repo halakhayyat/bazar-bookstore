@@ -1,4 +1,4 @@
-﻿
+
 const express = require('express');
 const sqlite3 = require('sqlite3').verbose();
 const axios = require('axios');
@@ -186,8 +186,9 @@ app.put('/update/:id', async (req, res) => {
     // Secondary forwards writes to primary
     if (PRIMARY_URL) {
       const result = await axios.put(
-        `${PRIMARY_URL}/update/${Number(id)}`,
-        req.body
+        `/update/${id}`,
+        req.body,
+        { baseURL: PRIMARY_URL, allowAbsoluteUrls: false, maxRedirects: 0 }
       );
 
       return res.json(result.data);

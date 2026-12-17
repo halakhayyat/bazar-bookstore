@@ -6,8 +6,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     python3 \
     && rm -rf /var/lib/apt/lists/*
 COPY package.json package-lock.json ./
-RUN npm ci --ignore-scripts
-RUN npm rebuild sqlite3 --build-from-source
+RUN npm ci --ignore-scripts && npm rebuild sqlite3 --build-from-source
 COPY app.js ./
 RUN mkdir -p /data && chown node:node /data
 USER node
