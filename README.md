@@ -182,3 +182,21 @@ Purchase latency differences cannot be attributed solely to caching.
 - Inventory updates and order logging do not form a distributed atomic transaction.
 - Performance measurements include HTTP and client overhead.
 - Consistency was validated under tested normal operating conditions, not all possible failures.
+
+## Additional Enhancements (Potential Bonus Features)
+
+Beyond the core Lab 2 requirements, the project includes:
+
+- Bounded in-memory cache with a capacity of ten entries.
+- Least Recently Used (LRU) cache replacement policy.
+- Experimental cache eviction validation using a temporary capacity of three.
+- Cache monitoring API with hits, misses, evictions, invalidations, and hit rate.
+- Configurable caching through CACHE_ENABLED.
+- Pending-write tracking and cache version tracking to prevent stale cached responses.
+- Docker Compose deployment with five service instances and separate persistent database volumes.
+- Extended concurrency, persistence, and error-handling tests.
+- Additional performance measurements and five generated performance graphs.
+- Successful deployment and functional testing from a clean GitHub clone.
+
+These enhancements are documented in the system design,
+performance evaluation, and functional test results.
