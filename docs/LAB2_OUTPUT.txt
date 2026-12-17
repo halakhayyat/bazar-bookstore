@@ -380,3 +380,41 @@ Result: Cache eviction test passed.
 The exact evicted item was not independently verified.
 Original cache capacity restored to 10.
 No permanent source code changes were made.
+============================================================
+TEST 14 - SECURITY HARDENING AND REGRESSION VALIDATION
+============================================================
+Date: December 17, 2026
+Docker validation:
+- All five containers running successfully.
+- All five containers execute as uid=1000(node).
+- SQLite databases initialized successfully.
+- Frontend X-Powered-By header absent.
+Initial security regression test:
+- Purchase completed successfully.
+- Frontend quantity: 3.
+- Primary catalog quantity: 3.
+- Secondary catalog quantity: 3.
+- Order records match: True.
+Final fixed-endpoint regression test:
+- Secondary update of book 7 to quantity 8: SUCCESS.
+- Primary catalog: quantity 8, price 25.
+- Secondary catalog: quantity 8, price 25.
+- Frontend: quantity 8, price 25.
+- Purchase of book 7: SUCCESS.
+- Order ID: 3.
+- Frontend quantity after purchase: 7.
+- Price after purchase: 25.
+SonarCloud analysis progression:
+Initial open issues: 20
+First improvement: 3
+Second improvement: 1
+Final open issues: 0
+Final Quality Gate: PASSED
+Security issues: 0
+Code duplication: 0.0%
+Analyzed lines of code: 913
+Final security implementation commit: b18dcc3
+Result: PASS
+Limitations:
+Static analysis does not establish complete security.
+Inter-service authentication and automated coverage were not implemented.

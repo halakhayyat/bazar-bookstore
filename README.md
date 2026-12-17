@@ -200,3 +200,31 @@ Beyond the core Lab 2 requirements, the project includes:
 
 These enhancements are documented in the system design,
 performance evaluation, and functional test results.
+## Security and Code Quality Improvements
+The project underwent iterative static analysis using SonarCloud.
+| Analysis stage | Open issues | Quality Gate |
+|---|---:|---|
+| Initial analysis | 20 | Failed |
+| First improvement | 3 | Failed |
+| Second improvement | 1 | Failed |
+| Final analysis | 0 | Passed |
+Final results on December 17, 2026:
+- Zero open security issues.
+- Zero open issues overall.
+- Zero code duplication (0.0%).
+- All Quality Gate conditions passed.
+- All five containers run as non-root users.
+### Security Engineering Decisions
+- Reproducible dependency installation using npm ci and lockfiles.
+- Disabled automatic npm lifecycle scripts during installation.
+- Explicit rebuilding of the required SQLite dependency.
+- Non-root Docker execution following least privilege.
+- Disabled Express X-Powered-By headers.
+- Reduced exposure to log injection.
+- Optimized Docker build layers.
+- Fixed internal request destination with redirects disabled.
+- Dynamic book identifiers transmitted through JSON rather than URLs for forwarded catalog updates.
+A hardcoded list of book identifiers was considered but rejected because it would restrict scalability. The fixed internal endpoint preserves support for new books without source-code changes.
+The existing REST API, cache invalidation, write serialization and synchronous replication were preserved.
+SonarCloud: https://sonarcloud.io/project/overview?id=halakhayyat_bazar-bookstore
+The successful static analysis does not guarantee complete security. Inter-service authentication and automated code coverage remain outside the implemented scope.

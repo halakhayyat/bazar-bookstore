@@ -167,3 +167,10 @@ Additional API examples and configuration instructions are provided in README.md
 Lab 2 extends Bazar Bookstore with caching, replication, load balancing, and server-push cache invalidation.
 
 The functional and performance experiments demonstrate improved repeated query latency and matching replicated data under the tested normal operating conditions.
+## 12. Security Hardening and Design Decisions
+SonarCloud was used to identify and address security and code-quality issues. Iterative improvements reduced the number of open issues from 20 to 3, then to 1, and finally to 0. The final Quality Gate passed with 0.0% code duplication.
+All five Docker containers now execute as non-root users. Dependency installation uses lockfiles, npm ci, disabled automatic lifecycle scripts and explicit SQLite rebuilding. Express identification headers were disabled, logging was hardened, and Docker layers were optimized.
+The remaining SSRF finding concerned forwarded catalog updates. A hardcoded allowlist of book identifiers was rejected because it would require source-code changes whenever books were added. A fixed internal REST endpoint, /internal/update, was selected instead. Book identifiers and update values are transmitted in the JSON body, while the configured destination remains fixed and redirects are disabled.
+This approach preserves scalability, the existing external REST interface, serialized writes, synchronous replication and cache invalidation.
+Regression testing confirmed successful secondary updates, matching catalog values and successful purchases after the changes.
+Static analysis is not a complete security audit. Inter-service authentication and automated code coverage were not implemented.

@@ -157,3 +157,7 @@ and the request sequence 1, 2, 3, 1, 4.
 The eviction count and cache size matched expectations.
 The exact evicted item was not independently verified.
 The original capacity of 10 was restored after testing.
+## Security Hardening and Benchmark Scope
+The reported performance measurements were collected before the final security-hardening changes. They represent the original Lab 2 performance baseline.
+Subsequent security improvements were validated through functional regression tests, including container startup, non-root execution, secondary catalog updates, replica consistency and successful purchases.
+The complete performance benchmark was not repeated after security hardening. Therefore, no measured performance improvement is attributed to these security changes.
