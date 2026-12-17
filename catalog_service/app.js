@@ -175,7 +175,7 @@ function enqueueWrite(task) {
 }
 
 // Update stock or price
-app.put('/update/:id', async (req, res) => {
+async function updateBook(req, res) {
   try {
     const id = parseBookId(req.params.id);
 
@@ -186,8 +186,8 @@ app.put('/update/:id', async (req, res) => {
     // Secondary forwards writes to primary
     if (PRIMARY_URL) {
       const result = await axios.put(
-        `/update/${id}`,
-        req.body,
+        '/internal/update',
+        { id, quantity: req.body?.quantity, price: req.body?.price, delta: req.body?.delta, decrement: req.body?.decrement },
         { baseURL: PRIMARY_URL, allowAbsoluteUrls: false, maxRedirects: 0 }
       );
 
@@ -317,8 +317,18 @@ app.put('/update/:id', async (req, res) => {
   } catch (err) {
     handleError(err, res);
   }
+}
+app.put('/update/:id', updateBook);
+// Fixed internal endpoint for forwarded catalog updates.
+app.put('/internal/update', (req, res) => {
+  if (PRIMARY_URL) {
+    return res.status(403).json({
+      error: 'Only primary accepts forwarded updates'
+    });
+  }
+  req.params.id = req.body?.id;
+  return updateBook(req, res);
 });
-
 // Internal replication endpoint
 app.put('/sync/update/:id', async (req, res) => {
   try {
